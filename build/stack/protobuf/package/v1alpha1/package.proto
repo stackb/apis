@@ -20,82 +20,166 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/descriptor.proto";
 import "google/longrunning/operations.proto";
 
-// Release represents a the given state of files
-// under source control, typically a hosted site like github.
-message Release {
-    // server is the platform where the repository is housed, like 'https://github.com' (e.g. $GITHUB_SERVER_URL).
+
+// ProtoRepository represents a the given state of proto files under source
+// control, typically a hosted site like github.
+message ProtoRepository {
+    // server is the platform where the repository is housed, like
+    // 'https://github.com' (e.g. $GITHUB_SERVER_URL).
     string server = 1;
     // owner is the github owner name (e.g. GITHUB_REPOSITORY_OWNER).
     string owner = 2;
-    // name is the name of the repository (e.g. ).
+    // name is the name of the repository (e.g. GITHUB_REPOSITORY_NAME).
     string name = 3;
-    // repository is the name of the repository (e.g. github.com/protocolbuffers/protobuf')
+    // repository is the full name of the repository, without the server (e.g. GITHUB_REPOSITORY).
     string repository = 4;
-    // prefix is the directory prefix that would be stripped to make paths in
-    // the descriptors relative to (e.g. 'src' for
-    // 'github.com/protocolbuffers/protobuf/src/google/protobuf/any.proto').
-    string prefix = 5;
-    // ref is the git release ref (e.g. GITHUB_REF_NAME).
-    string ref_name = 6;
-    // ref_type is the type of ref (e.g. GITHUB_REF_TYPE).
-    string ref_type = 7;
-    // commit is the git commit sha (e.g. GITHUB_SHA).
-    string commit = 8;
 }
 
-// File
-message FileDescriptorAsset {
+// ProtoCompiler is the version of the compiler used to produce assets.
+message ProtoCompiler {
+    // the name of the compiler, typically 'protoc'.
+    string name = 1;
+    // the version of the compiler, typically a release name for
+    // github.com/protocolbuffers/protobuf.
+    string version = 2;
+    // URL for the compiler, for a browser / human.  Typically a github release
+    // URL.
+    string url = 3;
+    // sha256 of the compiler, if known.
+    string sha256 = 4;
+    // the os target of the compiler, in the paralance of GOOS.
+    string os = 5;
+    // the architecture of the compiler, in the paralance of GOARCH.
+    string arch = 6;
+}
+
+// ProtoAsset wraps a FileDescriptorProto with size and checksum information.
+message ProtoAsset {
     // The compiled file.
     google.protobuf.FileDescriptorProto file = 1;
     // Hash of the FileDescriptorProto data.
     string sha256 = 2;
-    // size in bytes of the asset
+    // Size in bytes of the asset.
     uint64 size = 3;
-    // URL where the asset is stored.  May not always be populated.
-    string url = 4;
+    // URL where the data is stored.  May not always be populated.
+    string asset_url = 4;
+    // Canonical proto id for this asset. ID is a urn-like string such as
+    // 'github.com/protocolbuffers/protobuf:v23.3:src:google/protobuf/any.proto'.
+    // It is a 4-element string array separated by colons.
+    string asset_id = 5;
+    // Dependencies of this asset as canonical asset-ids.
+    repeated string imports = 6;
 }
 
-// Package represents a set of compiled proto files for a given state of files
-// under source control.
-message Package {
-    // The package release
-    Release release = 1;
-    // assets is the set of descriptors in this package.
-    FileDescriptorAsset assets = 2;
+message ProtoRelease {
+    // The release repository.
+    ProtoRepository repository = 1;
+    // Prefix is the directory prefix that would be stripped to make paths in
+    // the descriptors relative to (e.g. 'src' for
+    // 'github.com/protocolbuffers/protobuf/[src]/google/protobuf/any.proto').
+    string prefix = 2;
+    // ref is the git tag or branch name.  Optional.
+    string tag = 3;
+    // commit is the git commit sha (e.g. GITHUB_SHA). Mandatory.
+    string commit = 4;
+}
+
+// ProtoPackage represents a set of compiled proto files for a given state of
+// files under source control.
+message ProtoPackage {
+    // The package release.
+    ProtoRelease release = 1;
+    // The compiler used to produce the assets.  The compiler is for
+    // informational purposes and does not change the identity or hash.
+    ProtoCompiler compiler = 2;
+    // Assets is the set of descriptors in this package.
+    repeated ProtoAsset assets = 3;
     // sha256 is the sha256 sum of the asset sha256s.
-    string sha256 = 3;
-    // URL for this package
-    string url = 4;
-    // Timestamp for the creation date.
-    google.protobuf.Timestamp created_at = 5;
+    string sha256 = 4;
+    // URL for this package.
+    string url = 5;
+    // Timestamp for the package creation date.
+    google.protobuf.Timestamp created_at = 6;
+    // The server-assigned ID for the package.
+    string id = 7;
 }
 
-message FileDescriptorAssetSet {
-    // The release.
-    Release release = 1;
-    // The list of assets in this request.
-    repeated FileDescriptorAsset assets = 2;
+// CreateProtoPackageRequest 
+message CreateProtoPackageRequest {
+    // The package release
+    ProtoRelease release = 1;
+    // The compiler used to create the package.  The compiler is only used for
+    // informational purposes, it does not change the identity of 
+    ProtoCompiler compiler = 2;
+    // The list of assets to package.
+    repeated ProtoAsset assets = 3;
 }
 
-message GetPackageRequest {
-    // the package operations ID
+message GetProtoPackageRequest {
+    // The package longrunning operation ID.
     string id = 1;
 }
 
-// Packages performs CRUD operations on packages.
-service Packages {
-    // CreatePackage assembles a stream of packages.  The first request must
-    // include the release object, afterwards it does not need to be sent and
-    // shoud be ignored.  The assets will be merged in the server. When the
-    // stream completes, a Package object is returned.  If the size of the
+message GetProtoAssetsRequest {
+    // The package longrunning operation ID.
+    string id = 1;
+}
+
+// ProtoPackages performs CRUD operations on packages.
+service ProtoPackages {
+    // CreateProtoPackage assembles a stream of packages.  The first request must
+    // include the repository and compiler, afterwards they does not need to be
+    // sent and shoud be ignored.  The assets will be merged in the server. When
+    // the stream completes, a Package object is returned.  If the size of the
     // package is too large, the assets may not be actually be returned.
-    rpc CreatePackage(stream FileDescriptorAssetSet) returns (google.longrunning.Operation) {
+    rpc CreateProtoPackage(stream CreateProtoPackageRequest) returns (google.longrunning.Operation) {
         option idempotency_level = IDEMPOTENT;
     }
 
-    // GetPackage returns a package identified by the longrunning operations ID.
-    rpc GetPackage(GetPackageRequest) returns (Package) {
+    // GetProtoPackage returns a package identified by the longrunning operations ID.
+    // If the number of assets is large, assets will not be returned.
+    rpc GetProtoPackage(GetProtoPackageRequest) returns (ProtoPackage) {
         option idempotency_level = NO_SIDE_EFFECTS;
     }
 
+    // GetProtoAssets returns a set of assets associated with a package.
+    rpc GetProtoAssets(GetProtoAssetsRequest) returns (stream ProtoAsset) {
+        option idempotency_level = NO_SIDE_EFFECTS;
+    }
+
+}
+
+// ProtoImport names a proto file and the repository state it originated from.
+message ProtoImport {
+    // name of the file (e.g. 'google/protobuf/any.proto').
+    string filename = 1;
+    // repository of the file (e.g. 'github.com/protocolbuffers/protobuf').
+    string repository = 2;
+    // tag of the repository (e.g. 'v23.3').
+    string tag = 3;
+    // commit of the repository (e.g. '4dd15db6eb3955745f379d28fb4a2fcfb6753de3').
+    string commit = 4;
+    // sha256 of the file, if known.
+    string sha256 = 5;
+}
+
+// GetProtoFilesRequest is used to transitively construct a proto descriptor set
+// for a list of files.
+message GetProtoFilesRequest {
+    repeated ProtoImport direct_imports = 1;
+}
+
+// GetProtoFilesResponse contains the transitive set of FileDescriptorProto for
+// a given set of direct imports.
+message GetProtoFilesResponse {
+    repeated ProtoImport direct_imports = 1;
+    repeated ProtoImport transitive_imports = 2;
+    repeated ProtoAsset assets = 3;
+}
+
+service ProtoFiles {
+    // GetProtoFiles returns a file descriptor set for the requested files.
+    rpc GetProtoFiles(GetProtoFilesRequest) returns (stream GetProtoFilesResponse) {
+        option idempotency_level = NO_SIDE_EFFECTS;
+    }
 }
