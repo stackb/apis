@@ -24,13 +24,17 @@ option go_package = "github.com/stackb/apis/build/stack/protobuf/package/v1alpha
 
 // ProtoRepository represents a place where source files are located.
 message ProtoRepository {
-    // host is the platform where the repository is housed (e.g. 'github.com'; GITHUB_SERVER_URL).
+    // host is the platform where the repository is housed (e.g. 'github.com';
+    // GITHUB_SERVER_URL).
     string host = 1;
-    // owner is the github owner name (e.g. 'protocolbuffers'; GITHUB_REPOSITORY_OWNER).
+    // owner is the github owner name (e.g. 'protocolbuffers';
+    // GITHUB_REPOSITORY_OWNER).
     string owner = 2;
-    // name is the name of the repository (e.g. 'protobuf'; GITHUB_REPOSITORY_NAME).
+    // name is the name of the repository (e.g. 'protobuf';
+    // GITHUB_REPOSITORY_NAME).
     string name = 3;
-    // repository is the full name of the repository (e.g. github.com/protocolbuffers/protobuf'; GITHUB_REPOSITORY)
+    // repository is the full name of the repository (e.g.
+    // github.com/protocolbuffers/protobuf'; GITHUB_REPOSITORY)
     string repository = 4;
 }
 
@@ -42,7 +46,8 @@ message ProtoSourceLocation {
     // the descriptors relative to (e.g. 'src' for
     // 'github.com/protocolbuffers/protobuf/src/google/protobuf/any.proto').
     string prefix = 2;
-    // commit is the git commit sha (e.g. '4dd15db6eb3955745f379d28fb4a2fcfb6753de3'; GITHUB_SHA).
+    // commit is the git commit sha (e.g.
+    // '4dd15db6eb3955745f379d28fb4a2fcfb6753de3'; GITHUB_SHA).
     string commit = 3;
     // ref_name is the optional tag or branch name (GITHUB_REF_TYPE).
     string ref_name = 5;
@@ -64,7 +69,8 @@ message ProtoAsset {
     string asset_url = 5;
     // URL where the source file is stored.
     string source_url = 6;
-    // list of direct dependencies with hashed form (e.g. 'google/protobuf/any.proto@protoreflecthash.v0:0e24bad962e415eb78b7e030d8037580cefbb3a8798865cdd026b549e7d7787b')
+    // list of direct dependencies with hashed form (e.g.
+    // 'google/protobuf/any.proto@protoreflecthash.v0:0e24bad962e415eb78b7e030d8037580cefbb3a8798865cdd026b549e7d7787b')
     repeated string dependencies = 7;
 }
 
@@ -75,12 +81,13 @@ message ProtoCompiler {
     // the version of the compiler, typically the numeric part of `protoc
     // -version` (e.g '3.14.0').
     string version = 2;
-    // the URL of the compiler release (e.g. 'https://github.com/protocolbuffers/protobuf/releases/tag/v23.3').
+    // the URL of the compiler release (e.g.
+    // 'https://github.com/protocolbuffers/protobuf/releases/tag/v23.3').
     string url = 3;
 }
 
-// ProtoPackage represents a set of compiled proto files for a given state of files
-// under source control.
+// ProtoPackage represents a set of compiled proto files for a given state of
+// files under source control.
 message ProtoPackage {
     // root location for the assets
     ProtoSourceLocation location = 1;
@@ -96,15 +103,16 @@ message ProtoPackage {
     google.protobuf.Timestamp created_at = 7;
     // name is the unique natural name for the package
     string name = 8;
-    // object hash code of the assets (sorted alphanumerically by filename).
-    // The equivalent json object that would be hashed is `{"assets": [LIST OF
+    // object hash code of the assets (sorted alphanumerically by filename). The
+    // equivalent json object that would be hashed is `{"assets": [LIST OF
     // ASSETS]}`.
     string hash = 9;
-    // list of direct package dependencies with hashed form (e.g. '{name}@protoreflecthash.v0:0e24bad962e415eb78b7e030d8037580cefbb3a8798865cdd026b549e7d7787b')
+    // list of direct package dependencies with hashed form (e.g.
+    // '{name}@protoreflecthash.v0:0e24bad962e415eb78b7e030d8037580cefbb3a8798865cdd026b549e7d7787b')
     repeated string dependencies = 10;
 }
 
-// ProtoPackages is a set of packages
+// ProtoPackageSet is a set of packages.
 message ProtoPackageSet {
     // packages is the list of packages in the set
     repeated ProtoPackage packages = 1;
@@ -121,15 +129,16 @@ message GetProtoPackageRequest {
 
 // Packages performs operations on packages.
 service Packages {
-    // CreateProtoPackage assembles a stream of packages.  The first request must
-    // include the release & compiler objects, afterwards it does not need to be
-    // sent (and will likely be ignored).  The final list of assets will be
-    // merged in the server.
+    // CreateProtoPackage assembles a stream of packages.  The first request
+    // must include the release & compiler objects, afterwards it does not need
+    // to be sent (and will likely be ignored).  The final list of assets will
+    // be merged in the server.
     rpc CreateProtoPackage(stream CreateProtoPackageRequest) returns (google.longrunning.Operation) {
         option idempotency_level = IDEMPOTENT;
     }
 
-    // GetProtoPackage returns a package identified by the longrunning operations ID.
+    // GetProtoPackage returns a package identified by the longrunning
+    // operations ID.
     rpc GetProtoPackage(GetProtoPackageRequest) returns (ProtoPackage) {
         option idempotency_level = NO_SIDE_EFFECTS;
     }
